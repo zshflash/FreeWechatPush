@@ -1,22 +1,20 @@
 # 安装依赖 pip3 install requests html5lib bs4 schedule
-
 import time
 import requests
 import json
 import schedule
+import os
+import datetime
 from bs4 import BeautifulSoup
 
+# 从 GitHub Secrets 读取配置，本地运行也可以读环境变量
+appID = os.environ.get("APP_ID", "")
+appSecret = os.environ.get("APP_SECRET", "")
+openId = os.environ.get("OPEN_ID", "")
+weather_template_id = os.environ.get("TEMPLATE_ID", "")
 
-# 从测试号信息获取
-appID = ""
-appSecret = ""
-#收信人ID即 用户列表中的微信号，见上文
-openId = ""
-# 天气预报模板ID
-weather_template_id = ""
-# 时间表模板ID
-timetable_template_id = ""
-
+# 如果你不用课程表，这一行留空即可
+timetable_template_id = os.environ.get("TIMETABLE_TEMPLATE_ID", "")
 
 def get_weather(my_city):
     urls = ["http://www.weather.com.cn/textFC/hb.shtml",
@@ -32,16 +30,19 @@ def get_weather(my_city):
         text = resp.content.decode("utf-8")
         soup = BeautifulSoup(text, 'html5lib')
         div_conMidtab = soup.find("div", class_="conMidtab")
+        if not div_conMidtab:
+            continue
         tables = div_conMidtab.find_all("table")
         for table in tables:
             trs = table.find_all("tr")[2:]
             for index, tr in enumerate(trs):
                 tds = tr.find_all("td")
+                if len(tds) < 8:
+                    continue
                 # 这里倒着数，因为每个省会的td结构跟其他不一样
                 city_td = tds[-8]
                 this_city = list(city_td.stripped_strings)[0]
                 if this_city == my_city:
-
                     high_temp_td = tds[-5]
                     low_temp_td = tds[-2]
                     weather_type_day_td = tds[-7]
@@ -62,6 +63,7 @@ def get_weather(my_city):
                     weather_typ = weather_typ_day if weather_typ_day != "-" else weather_type_night
                     wind = f"{wind_day}" if wind_day != "--" else f"{wind_night}"
                     return this_city, temp, weather_typ, wind
+    return None
 
 
 def get_access_token():
@@ -85,13 +87,12 @@ def get_daily_love():
 
 
 def send_weather(access_token, weather):
-    # touser 就是 openID
-    # template_id 就是模板ID
-    # url 就是点击模板跳转的url
-    # data就按这种格式写，time和text就是之前{{time.DATA}}中的那个time，value就是你要替换DATA的值
+    if not weather:
+        print("未获取到天气数据，请检查城市名称是否正确！")
+        return
 
-    import datetime
-    today = datetime.date.today()
+    # 获取北京时间
+    today = datetime.datetime.utcnow() + datetime.timedelta(hours=8)
     today_str = today.strftime("%Y年%m月%d日")
 
     body = {
@@ -124,18 +125,8 @@ def send_weather(access_token, weather):
 
 
 def send_timetable(access_token, message):
-    body = {
-        "touser": openId,
-        "template_id": timetable_template_id.strip(),
-        "url": "https://weixin.qq.com",
-        "data": {
-            "message": {
-                "value": message
-            },
-        }
-    }
-    url = 'https://api.weixin.qq.com/cgi-bin/message/template/send?access_token={}'.format(access_token)
-    print(requests.post(url, json.dumps(body)).text)
+    # 这个功能没用上，占位保持原样
+    pass
 
 
 def weather_report(city):
@@ -148,19 +139,6 @@ def weather_report(city):
     send_weather(access_token, weather)
 
 
-def timetable(message):
-    # 1.获取access_token
-    access_token = get_access_token()
-    # 3. 发送消息
-    send_timetable(access_token, message)
-
-
 if __name__ == '__main__':
-    weather_report("青岛")
-    # timetable("第二教学楼十分钟后开始英语课")
-
-    # schedule.every().day.at("18:30").do(weather_report, "南京")
-    # schedule.every().monday.at("13:50").do(timetable, "第二教学楼十分钟后开始英语课")
-    #while True:
-    #    schedule.run_pending()
-    #    time.sleep(1)
+    # 在这里修改你的城市，必须是官方名字（比如：北京、杭州、青岛）
+    weather_report("成都")
