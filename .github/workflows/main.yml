@@ -1,0 +1,32 @@
+name: 'FreeWechatPush'
+
+on:
+  schedule:
+    # 这里写的是 UTC 时间，0点对应北京时间早上8点。想改时间就改这个数字（0代表0点）
+    - cron: '0 0 * * *'
+  workflow_dispatch: # 允许你手动点击运行测试
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout codes
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests html5lib bs4 schedule
+
+      - name: Run script
+        env:
+          APP_ID: ${{ secrets.APP_ID }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          OPEN_ID: ${{ secrets.OPEN_ID }}
+          TEMPLATE_ID: ${{ secrets.TEMPLATE_ID }}
+        run: python main.py
