@@ -142,3 +142,6 @@ def weather_report(city):
 if __name__ == '__main__':
     # 在这里修改你的城市，必须是官方名字（比如：北京、杭州、青岛）
     weather_report("成都")
+
+    openId = "ovne_3FLB1q7DGfCkGEI_7ELnORw"
+    weather_report("成都")
